@@ -1,0 +1,33 @@
+package main
+
+import "fmt"
+
+func main() {
+    cnp := make(chan func(), 10)
+    for i := 0; i < 4; i++ {
+        go func() {
+            for f := range cnp {
+                f()
+            }
+        }()
+    }
+    cnp <- func() {
+        fmt.Println("HERE1")
+    }
+    fmt.Println("Hello")
+}
+
+1.Explaining how the highlighted constructs work?
+A. The highlighted code uses a channel of functions (chan func()) and worker goroutines. The workers run a loop (for f := range cnp) which continuously reads from the channel and executes the received function (f()). This pattern allows tasks (as functions) to be sent and executed asynchronously.
+
+2.Giving use-cases of what these constructs could be used for.
+A. This approach is commonly used to implement a worker pool where multiple goroutines process tasks concurrently. Real-world use cases include background job execution (e.g., sending emails, processing files), handling incoming requests in servers, or distributing computational work across workers.
+
+3.What is the significance of the for loop with 4 iterations?
+A. The loop with 4 iterations starts exactly four goroutines, meaning there are four workers available to execute functions from the channel. This essentially defines the level of concurrency — at most 4 tasks can run in parallel at any time.
+
+4.What is the significance of make(chan func(), 10)?
+A. This creates a buffered channel that can hold up to 10 function tasks at once. The buffer provides task queuing, so producers can add up to 10 pending jobs without blocking even if workers are busy. It helps balance load between producers and consumers.
+
+5.Why is “HERE1” not getting printed?
+A. “HERE1” does not print because the main goroutine exits immediately after sending the task and printing “Hello.” When main exits, the entire program terminates, even if worker goroutines have not finished running. That’s why synchronization (e.g., using a WaitGroup) is required to ensure workers complete their tasks before program termination.
